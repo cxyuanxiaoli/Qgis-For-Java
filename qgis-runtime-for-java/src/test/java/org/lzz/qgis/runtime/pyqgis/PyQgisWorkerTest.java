@@ -12,12 +12,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 class PyQgisWorkerTest {
 
@@ -41,6 +43,17 @@ class PyQgisWorkerTest {
         fields.put("algorithmId", algorithmId);
         fields.put("parameters", Map.of());
         return fields;
+    }
+
+    private static void awaitCondition(BooleanSupplier condition, String message) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (System.nanoTime() < deadline) {
+            if (condition.getAsBoolean()) {
+                return;
+            }
+            Thread.sleep(10);
+        }
+        fail(message);
     }
 
     @Test
@@ -190,7 +203,8 @@ class PyQgisWorkerTest {
             try {
                 Future<Map<String, Object>> slow = executor.submit(
                         () -> timedPool.request("execute", executeFields("fake:slow:3000")));
-                Thread.sleep(300);
+                awaitCondition(() -> timedPool.availablePermits() == 0 && timedPool.activeCount() == 1,
+                        "slow request should be holding the only worker slot");
                 ExecutionException error = assertThrows(ExecutionException.class,
                         () -> timedPool.request("ping", Map.of()));
                 assertTrue(error.getMessage().startsWith("QUEUE_TIMEOUT"), error.getMessage());
@@ -212,10 +226,10 @@ class PyQgisWorkerTest {
         try {
             Future<Map<String, Object>> slow = executor.submit(
                     () -> pool.request("execute", executeFields("fake:slow:600")));
-            Thread.sleep(150);
+            awaitCondition(() -> pool.activeCount() == 1, "in-flight request should be active before close()");
             pool.close();
-            assertTrue(slow.isDone(), "close() should wait for the in-flight worker request within closeGrace");
-            assertEquals(Boolean.TRUE, slow.get().get("success"));
+            assertEquals(Boolean.TRUE, slow.get(5, TimeUnit.SECONDS).get("success"),
+                    "close() should wait for the in-flight worker request within closeGrace");
         } finally {
             executor.shutdownNow();
             pool.close();

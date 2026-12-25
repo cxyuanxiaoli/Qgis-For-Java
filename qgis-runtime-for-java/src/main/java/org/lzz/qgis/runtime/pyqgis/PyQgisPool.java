@@ -191,6 +191,16 @@ final class PyQgisPool implements AutoCloseable {
         shutdown(false);
     }
 
+    /** Number of currently in-flight requests (package-private for tests). */
+    int activeCount() {
+        return active.get();
+    }
+
+    /** Number of currently available worker permits (package-private for tests). */
+    int availablePermits() {
+        return permits.availablePermits();
+    }
+
     private void shutdown(boolean graceful) {
         if (!closed.compareAndSet(false, true)) {
             return;
