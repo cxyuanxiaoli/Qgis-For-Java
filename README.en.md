@@ -3,6 +3,7 @@
 ![Java](https://img.shields.io/badge/Java-21-orange.svg)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![简体中文](https://img.shields.io/badge/lang-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-blue.svg)](README.md)
+[![CI](https://github.com/cxyuanxiaoli/Qgis-For-Java/actions/workflows/ci.yml/badge.svg)](https://github.com/cxyuanxiaoli/Qgis-For-Java/actions/workflows/ci.yml)
 
 `org.lzz.qgis` is a set of local geospatial processing components for Java 21. It wraps the local execution capabilities of QGIS (`qgis_process`, PyQGIS) and GDAL through controlled child processes. The components use no JNI, start no network services, and communicate with child processes over standard input/output pipes using JSON protocols.
 
@@ -60,6 +61,9 @@ Core design goals:
 - Verified environment: Windows + OSGeo4W + QGIS 3.44.15 + GDAL 3.13.3. On Unix the real executables are launched directly (no `.bat` wrapper scripts); see "Scope and Boundaries" for supported platforms and installation layouts.
 
 ```bash
+git clone https://github.com/cxyuanxiaoli/Qgis-For-Java.git
+cd Qgis-For-Java
+
 mvn clean test
 mvn clean package
 mvn clean install   # install the parent POM and all three modules into the local Maven repository
@@ -325,7 +329,7 @@ Failure of the algorithm itself (non-zero exit or reported failure) is returned 
 
 ## Contributing
 
-Feedback and suggestions via GitHub Issues are welcome, as are Pull Requests. Before submitting, make sure the changes pass `mvn clean test`; real-environment integration tests require local QGIS/GDAL installations and are triggered with `QGIS_IT=true` and `GDAL_IT=true`. When reporting an issue, please include the JDK, operating system, QGIS/GDAL versions and a minimal reproducer.
+Feedback and suggestions via GitHub [Issues](https://github.com/cxyuanxiaoli/Qgis-For-Java/issues) are welcome, as are Pull Requests. Before submitting, make sure the changes pass `mvn clean test`; real-environment integration tests require local QGIS/GDAL installations and are triggered with `QGIS_IT=true` and `GDAL_IT=true`. When reporting an issue, please include the JDK, operating system, QGIS/GDAL versions and a minimal reproducer.
 
 ## Modules and Documentation
 

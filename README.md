@@ -3,6 +3,7 @@
 ![Java](https://img.shields.io/badge/Java-21-orange.svg)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![English](https://img.shields.io/badge/lang-English-blue.svg)](README.en.md)
+[![CI](https://github.com/cxyuanxiaoli/Qgis-For-Java/actions/workflows/ci.yml/badge.svg)](https://github.com/cxyuanxiaoli/Qgis-For-Java/actions/workflows/ci.yml)
 
 `org.lzz.qgis` 是面向 Java 21 的本地地理空间处理组件，通过受控子进程封装 QGIS（`qgis_process`、PyQGIS）与 GDAL 的本地执行能力。组件不依赖 JNI，不引入网络服务，进程间通过标准输入/输出管道及 JSON 协议进行通信。
 
@@ -60,6 +61,9 @@
 - 已验证环境：Windows + OSGeo4W + QGIS 3.44.15 + GDAL 3.13.3。Unix 下同样按真实可执行文件启动（不使用 `.bat` 包装脚本）；其他平台与安装布局的支持范围见“适用范围与使用边界”。
 
 ```bash
+git clone https://github.com/cxyuanxiaoli/Qgis-For-Java.git
+cd Qgis-For-Java
+
 mvn clean test
 mvn clean package
 mvn clean install   # 安装父 POM 与三个模块到本地 Maven 仓库
@@ -327,7 +331,7 @@ worker 存活期间可能保持已读取的数据集打开；调用 `restart()` 
 
 ## 参与贡献
 
-欢迎通过 GitHub Issues 反馈问题或提出建议，Pull Request 同样欢迎。提交前请确认改动可通过 `mvn clean test`；真实环境集成测试需本机安装 QGIS/GDAL，并设置 `QGIS_IT=true`、`GDAL_IT=true` 运行。反馈问题时请附上 JDK、操作系统、QGIS/GDAL 版本与最小复现代码。
+欢迎通过 GitHub [Issues](https://github.com/cxyuanxiaoli/Qgis-For-Java/issues) 反馈问题或提出建议，Pull Request 同样欢迎。提交前请确认改动可通过 `mvn clean test`；真实环境集成测试需本机安装 QGIS/GDAL，并设置 `QGIS_IT=true`、`GDAL_IT=true` 运行。反馈问题时请附上 JDK、操作系统、QGIS/GDAL 版本与最小复现代码。
 
 ## 模块与文档
 
