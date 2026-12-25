@@ -1,0 +1,510 @@
+{
+  "commands": [
+    {
+      "id": "gdalinfo",
+      "group": "probe",
+      "name": "Raster dataset information",
+      "description": "Reports raster structure, driver, georeferencing, bands, statistics and metadata as JSON.",
+      "tool": "gdalinfo",
+      "parameters": [
+        {"name": "input", "type": "DATASET", "required": true, "description": "Input raster dataset path or GDAL URI"},
+        {"name": "json", "type": "BOOLEAN", "cliFlag": "-json", "defaultValue": "true", "description": "Emit structured JSON output"},
+        {"name": "stats", "type": "BOOLEAN", "cliFlag": "-stats", "description": "Compute full band statistics (min/max/mean/stdDev)"},
+        {"name": "approx_stats", "type": "BOOLEAN", "cliFlag": "-approx_stats", "description": "Compute approximate statistics from overviews"},
+        {"name": "histogram", "type": "BOOLEAN", "cliFlag": "-hist", "description": "Include band histograms"},
+        {"name": "nomd", "type": "BOOLEAN", "cliFlag": "-nomd", "description": "Suppress metadata reporting"},
+        {"name": "config", "type": "KEY_VALUE_MAP", "cliFlag": "--config", "repeated": true, "metavar": "<KEY>=<VALUE>", "description": "GDAL configuration options"}
+      ],
+      "outputs": [{"name": "INFO", "type": "JSON", "description": "Structured raster metadata on stdout"}]
+    },
+    {
+      "id": "ogrinfo",
+      "group": "probe",
+      "name": "Vector dataset information",
+      "description": "Reports vector layers, fields, geometry types, feature counts, extent and CRS as JSON.",
+      "tool": "ogrinfo",
+      "parameters": [
+        {"name": "input", "type": "DATASET", "required": true, "description": "Input vector dataset path or GDAL URI"},
+        {"name": "json", "type": "BOOLEAN", "cliFlag": "-json", "defaultValue": "true", "description": "Emit structured JSON output"},
+        {"name": "all_layers", "type": "BOOLEAN", "cliFlag": "-al", "description": "Report all layers in the dataset"},
+        {"name": "summary_only", "type": "BOOLEAN", "cliFlag": "-so", "description": "Summary only, no feature listing"},
+        {"name": "nomd", "type": "BOOLEAN", "cliFlag": "-nomd", "description": "Suppress metadata reporting"},
+        {"name": "config", "type": "KEY_VALUE_MAP", "cliFlag": "--config", "repeated": true, "metavar": "<KEY>=<VALUE>", "description": "GDAL configuration options"}
+      ],
+      "outputs": [{"name": "INFO", "type": "JSON", "description": "Structured vector metadata on stdout"}]
+    },
+    {
+      "id": "drivers.raster",
+      "group": "probe",
+      "name": "Raster drivers",
+      "description": "Lists raster drivers supported by the local GDAL installation with scopes and capabilities.",
+      "tool": "gdalinfo",
+      "parameters": [
+        {"name": "formats", "type": "BOOLEAN", "cliFlag": "--formats", "defaultValue": "true", "description": "List supported formats"},
+        {"name": "json", "type": "BOOLEAN", "cliFlag": "-json", "defaultValue": "true", "description": "Emit structured JSON output"}
+      ],
+      "outputs": [{"name": "DRIVERS", "type": "JSON", "description": "Driver capability list on stdout"}]
+    },
+    {
+      "id": "drivers.vector",
+      "group": "probe",
+      "name": "Vector drivers",
+      "description": "Lists vector drivers supported by the local GDAL installation with scopes and capabilities.",
+      "tool": "ogrinfo",
+      "parameters": [
+        {"name": "formats", "type": "BOOLEAN", "cliFlag": "--formats", "defaultValue": "true", "description": "List supported formats"},
+        {"name": "json", "type": "BOOLEAN", "cliFlag": "-json", "defaultValue": "true", "description": "Emit structured JSON output"}
+      ],
+      "outputs": [{"name": "DRIVERS", "type": "JSON", "description": "Driver capability list on stdout"}]
+    },
+    {
+      "id": "dataset.identify",
+      "group": "probe",
+      "name": "Identify dataset drivers",
+      "description": "Detects which GDAL driver opens each given dataset path.",
+      "tool": "gdal",
+      "toolPrefix": ["dataset", "identify"],
+      "minGdalVersion": "3.13",
+      "parameters": [
+        {"name": "paths", "type": "DATASET_LIST", "required": true, "description": "Files or directories to identify"},
+        {"name": "format", "type": "ENUM", "cliFlag": "-f", "defaultValue": "json", "choices": ["json", "text"], "description": "Output format"},
+        {"name": "detailed", "type": "BOOLEAN", "cliFlag": "--detailed", "description": "Report georeferencing and COG status"},
+        {"name": "recursive", "type": "BOOLEAN", "cliFlag": "-r", "description": "Recursively scan directories"}
+      ],
+      "outputs": [{"name": "IDENTIFICATION", "type": "JSON", "description": "Dataset name to driver mapping"}]
+    },
+    {
+      "id": "dataset.check",
+      "group": "probe",
+      "name": "Check dataset readability",
+      "description": "Verifies that GDAL can read the full content of a dataset without errors.",
+      "tool": "gdal",
+      "toolPrefix": ["dataset", "check"],
+      "minGdalVersion": "3.13",
+      "parameters": [
+        {"name": "paths", "type": "DATASET_LIST", "required": true, "description": "Datasets to check"}
+      ],
+      "outputs": [{"name": "REPORT", "type": "TEXT", "description": "Readability diagnostics"}]
+    },
+    {
+      "id": "raster.pixel_info",
+      "group": "probe",
+      "name": "Raster pixel information",
+      "description": "Returns band values and coordinates for one or more raster pixel positions.",
+      "tool": "gdal",
+      "toolPrefix": ["raster", "pixel-info"],
+      "minGdalVersion": "3.13",
+      "parameters": [
+        {"name": "input", "type": "DATASET", "required": true, "description": "Input raster dataset"},
+        {"name": "position", "type": "STRING", "cliFlag": "-p", "required": true, "metavar": "<column,line> or <X,Y>", "description": "Pixel or georeferenced position"}
+      ],
+      "outputs": [{"name": "PIXEL", "type": "JSON", "description": "GeoJSON feature collection with pixel values"}]
+    },
+    {
+      "id": "srs.info",
+      "group": "crs",
+      "name": "Spatial reference system information",
+      "description": "Translates a CRS definition between WKT, PROJJSON, EPSG and PROJ representations.",
+      "tool": "gdalsrsinfo",
+      "parameters": [
+        {"name": "srs", "type": "STRING", "required": true, "description": "CRS definition (EPSG code, WKT, PROJJSON or file)"},
+        {"name": "output", "type": "ENUM", "cliFlag": "-o", "defaultValue": "PROJJSON", "choices": ["PROJJSON", "wkt2", "wkt1", "wkt_simple", "wkt_esri", "epsg", "proj4", "xml", "all"], "description": "Output representation"}
+      ],
+      "outputs": [{"name": "SRS", "type": "TEXT", "description": "Translated CRS definition"}]
+    },
+    {
+      "id": "raster.create",
+      "group": "raster",
+      "name": "Create raster dataset",
+      "description": "Creates a new raster dataset with a size, band count, CRS and extent.",
+      "tool": "gdal_create",
+      "parameters": [
+        {"name": "output", "type": "DATASET", "required": true, "description": "Output raster dataset"},
+        {"name": "outsize", "type": "STRING", "cliFlag": "-outsize", "arity": 2, "metavar": "<x> <y>", "description": "Raster width and height in pixels"},
+        {"name": "bands", "type": "INTEGER", "cliFlag": "-bands", "description": "Number of bands"},
+        {"name": "a_srs", "type": "STRING", "cliFlag": "-a_srs", "description": "Assign spatial reference system"},
+        {"name": "a_ullr", "type": "STRING", "cliFlag": "-a_ullr", "arity": 4, "metavar": "<ulx> <uly> <lrx> <lry>", "description": "Assign georeferenced bounds"},
+        {"name": "creation_options", "type": "KEY_VALUE_MAP", "cliFlag": "-co", "repeated": true, "metavar": "<KEY>=<VALUE>", "description": "Output driver creation options"}
+      ],
+      "outputs": [{"name": "OUTPUT", "type": "RASTER_DATASET", "description": "Created raster dataset"}]
+    },
+    {
+      "id": "raster.translate",
+      "group": "raster",
+      "name": "Convert raster dataset",
+      "description": "Converts raster format, selects bands, resamples or adjusts georeferencing and NoData.",
+      "tool": "gdal_translate",
+      "parameters": [
+        {"name": "input", "type": "DATASET", "required": true, "description": "Input raster dataset"},
+        {"name": "output", "type": "DATASET", "required": true, "description": "Output raster dataset"},
+        {"name": "format", "type": "STRING", "cliFlag": "-of", "description": "Output format short name (for example COG, GTiff)"},
+        {"name": "bands", "type": "STRING_LIST", "cliFlag": "-b", "repeated": true, "description": "Band indices to select"},
+        {"name": "outsize", "type": "STRING", "cliFlag": "-outsize", "arity": 2, "metavar": "<x> <y>|<pct>%", "description": "Output size"},
+        {"name": "a_nodata", "type": "REAL", "cliFlag": "-a_nodata", "description": "Assign NoData value"},
+        {"name": "a_srs", "type": "STRING", "cliFlag": "-a_srs", "description": "Assign spatial reference system"},
+        {"name": "creation_options", "type": "KEY_VALUE_MAP", "cliFlag": "-co", "repeated": true, "metavar": "<KEY>=<VALUE>", "description": "Output driver creation options"},
+        {"name": "open_options", "type": "KEY_VALUE_MAP", "cliFlag": "-oo", "repeated": true, "metavar": "<KEY>=<VALUE>", "description": "Input driver open options"},
+        {"name": "config", "type": "KEY_VALUE_MAP", "cliFlag": "--config", "repeated": true, "metavar": "<KEY>=<VALUE>", "description": "GDAL configuration options"}
+      ],
+      "outputs": [{"name": "OUTPUT", "type": "RASTER_DATASET", "description": "Converted raster dataset"}]
+    },
+    {
+      "id": "raster.warp",
+      "group": "raster",
+      "name": "Reproject raster dataset",
+      "description": "Reprojects, resamples and clips a raster dataset with gdalwarp.",
+      "tool": "gdalwarp",
+      "parameters": [
+        {"name": "input", "type": "DATASET", "required": true, "description": "Input raster dataset"},
+        {"name": "output", "type": "DATASET", "required": true, "description": "Output raster dataset"},
+        {"name": "t_srs", "type": "STRING", "cliFlag": "-t_srs", "description": "Target spatial reference system"},
+        {"name": "s_srs", "type": "STRING", "cliFlag": "-s_srs", "description": "Source spatial reference system override"},
+        {"name": "r", "type": "STRING", "cliFlag": "-r", "description": "Resampling method (near, bilinear, cubic, lanczos, average, mode)"},
+        {"name": "tr", "type": "STRING", "cliFlag": "-tr", "arity": 2, "metavar": "<x> <y>", "description": "Target resolution"},
+        {"name": "te", "type": "STRING", "cliFlag": "-te", "arity": 4, "metavar": "<xmin> <ymin> <xmax> <ymax>", "description": "Target georeferenced extent"},
+        {"name": "dstnodata", "type": "REAL", "cliFlag": "-dstnodata", "description": "Target NoData value"},
+        {"name": "format", "type": "STRING", "cliFlag": "-of", "description": "Output format short name"},
+        {"name": "creation_options", "type": "KEY_VALUE_MAP", "cliFlag": "-co", "repeated": true, "metavar": "<KEY>=<VALUE>", "description": "Output driver creation options"},
+        {"name": "open_options", "type": "KEY_VALUE_MAP", "cliFlag": "-oo", "repeated": true, "metavar": "<KEY>=<VALUE>", "description": "Input driver open options"}
+      ],
+      "outputs": [{"name": "OUTPUT", "type": "RASTER_DATASET", "description": "Warped raster dataset"}]
+    },
+    {
+      "id": "raster.build_vrt",
+      "group": "raster",
+      "name": "Build virtual raster",
+      "description": "Builds a VRT mosaic or band stack from multiple raster datasets.",
+      "tool": "gdalbuildvrt",
+      "parameters": [
+        {"name": "output", "type": "DATASET", "required": true, "description": "Output VRT dataset"},
+        {"name": "inputs", "type": "DATASET_LIST", "required": true, "description": "Input raster datasets"},
+        {"name": "separate", "type": "BOOLEAN", "cliFlag": "-separate", "description": "Stack inputs as separate bands instead of a mosaic"},
+        {"name": "resolution", "type": "ENUM", "cliFlag": "-resolution", "choices": ["average", "highest", "lowest", "nearest", "manual"], "description": "VRT resolution strategy"},
+        {"name": "open_options", "type": "KEY_VALUE_MAP", "cliFlag": "-oo", "repeated": true, "metavar": "<KEY>=<VALUE>", "description": "Input driver open options"}
+      ],
+      "outputs": [{"name": "OUTPUT", "type": "RASTER_DATASET", "description": "Virtual raster dataset"}]
+    },
+    {
+      "id": "raster.mosaic",
+      "group": "raster",
+      "name": "Mosaic raster datasets",
+      "description": "Builds a virtual or materialized mosaic from multiple raster datasets.",
+      "tool": "gdal",
+      "toolPrefix": ["raster", "mosaic"],
+      "minGdalVersion": "3.13",
+      "parameters": [
+        {"name": "inputs", "type": "DATASET_LIST", "cliFlag": "-i", "repeated": true, "required": true, "description": "Input raster datasets"},
+        {"name": "output", "type": "DATASET", "cliFlag": "-o", "required": true, "description": "Output raster dataset (VRT or materialized)"},
+        {"name": "overwrite", "type": "BOOLEAN", "cliFlag": "--overwrite", "description": "Overwrite existing output"}
+      ],
+      "outputs": [{"name": "OUTPUT", "type": "RASTER_DATASET", "description": "Mosaic dataset"}]
+    },
+    {
+      "id": "raster.overviews",
+      "group": "raster",
+      "name": "Build raster overviews",
+      "description": "Adds or removes pyramid overviews for a raster dataset.",
+      "tool": "gdaladdo",
+      "parameters": [
+        {"name": "input", "type": "DATASET", "required": true, "description": "Input raster dataset"},
+        {"name": "levels", "type": "STRING_LIST", "required": true, "description": "Overview reduction factors (for example 2 4 8 16)"},
+        {"name": "resampling", "type": "ENUM", "cliFlag": "-r", "choices": ["nearest", "average", "gauss", "cubic", "lanczos", "average_magphase", "mode"], "description": "Resampling method"},
+        {"name": "config", "type": "KEY_VALUE_MAP", "cliFlag": "--config", "repeated": true, "metavar": "<KEY>=<VALUE>", "description": "GDAL configuration options"}
+      ],
+      "outputs": [{"name": "NONE", "type": "NONE", "description": "Updates overviews in place"}]
+    },
+    {
+      "id": "raster.tiles",
+      "group": "raster",
+      "name": "Generate map tiles",
+      "description": "Creates slippy-map PNG/HTML tiles from a raster dataset with gdal2tiles.",
+      "tool": "gdal2tiles",
+      "parameters": [
+        {"name": "input", "type": "DATASET", "required": true, "description": "Input raster dataset"},
+        {"name": "output_dir", "type": "PATH", "required": true, "description": "Output tile directory"},
+        {"name": "profile", "type": "ENUM", "cliFlag": "-p", "choices": ["mercator", "geographic", "raster"], "description": "Tile profile"},
+        {"name": "zoom", "type": "STRING", "cliFlag": "-z", "description": "Zoom level range, for example 10-15"},
+        {"name": "resampling", "type": "ENUM", "cliFlag": "-r", "choices": ["nearest", "bilinear", "cubic", "cubic_spline", "lanczos", "average", "mode"], "description": "Resampling method"}
+      ],
+      "outputs": [{"name": "OUTPUT_DIR", "type": "DIRECTORY", "description": "Generated tile directory"}]
+    },
+    {
+      "id": "raster.retile",
+      "group": "raster",
+      "name": "Retile raster into files",
+      "description": "Splits a raster dataset into fixed-size tiles with gdal_retile.",
+      "tool": "gdal_retile",
+      "parameters": [
+        {"name": "input", "type": "DATASET", "required": true, "description": "Input raster dataset"},
+        {"name": "target_dir", "type": "PATH", "required": true, "description": "Directory receiving generated tiles"},
+        {"name": "ps", "type": "STRING", "cliFlag": "-ps", "arity": 2, "metavar": "<x> <y>", "description": "Tile pixel size"},
+        {"name": "format", "type": "STRING", "cliFlag": "-of", "description": "Output format short name"}
+      ],
+      "outputs": [{"name": "TARGET_DIR", "type": "DIRECTORY", "description": "Directory containing tile files"}]
+    },
+    {
+      "id": "raster.nearblack",
+      "group": "raster",
+      "name": "Clean near-black collar",
+      "description": "Converts near-black border pixels to NoData.",
+      "tool": "nearblack",
+      "parameters": [
+        {"name": "output", "type": "DATASET", "cliFlag": "-o", "required": true, "description": "Output raster dataset"},
+        {"name": "input", "type": "DATASET", "required": true, "description": "Input raster dataset"},
+        {"name": "format", "type": "STRING", "cliFlag": "-of", "description": "Output format short name"},
+        {"name": "near", "type": "INTEGER", "cliFlag": "-near", "description": "Distance from black/white to consider"},
+        {"name": "nb", "type": "INTEGER", "cliFlag": "-nb", "description": "Number of bands to process"}
+      ],
+      "outputs": [{"name": "OUTPUT", "type": "RASTER_DATASET", "description": "Cleaned raster dataset"}]
+    },
+    {
+      "id": "raster.footprint",
+      "group": "raster",
+      "name": "Compute valid data footprint",
+      "description": "Computes a vector footprint of valid raster pixels excluding NoData.",
+      "tool": "gdal_footprint",
+      "parameters": [
+        {"name": "input", "type": "DATASET", "required": true, "description": "Input raster dataset"},
+        {"name": "output", "type": "DATASET", "required": true, "description": "Output vector dataset"},
+        {"name": "format", "type": "STRING", "cliFlag": "-of", "description": "Output vector format short name"},
+        {"name": "srcnodata", "type": "REAL", "cliFlag": "-srcnodata", "description": "Source NoData value override"}
+      ],
+      "outputs": [{"name": "OUTPUT", "type": "VECTOR_DATASET", "description": "Footprint vector dataset"}]
+    },
+    {
+      "id": "raster.contour",
+      "group": "raster",
+      "name": "Generate vector contours",
+      "description": "Creates vector contour lines from a raster elevation model.",
+      "tool": "gdal_contour",
+      "parameters": [
+        {"name": "input", "type": "DATASET", "required": true, "description": "Input elevation raster"},
+        {"name": "output", "type": "DATASET", "required": true, "description": "Output contour vector dataset"},
+        {"name": "interval", "type": "REAL", "cliFlag": "-i", "required": true, "description": "Contour interval"},
+        {"name": "attribute", "type": "STRING", "cliFlag": "-a", "description": "Elevation attribute name"},
+        {"name": "format", "type": "STRING", "cliFlag": "-of", "description": "Output vector format short name"}
+      ],
+      "outputs": [{"name": "OUTPUT", "type": "VECTOR_DATASET", "description": "Contour vector dataset"}]
+    },
+    {
+      "id": "raster.dem_slope",
+      "group": "raster",
+      "name": "Compute slope from DEM",
+      "description": "Generates a slope raster from a digital elevation model.",
+      "tool": "gdaldem",
+      "toolPrefix": ["slope"],
+      "parameters": [
+        {"name": "input", "type": "DATASET", "required": true, "description": "Input elevation raster"},
+        {"name": "output", "type": "DATASET", "required": true, "description": "Output slope raster"},
+        {"name": "scale", "type": "REAL", "cliFlag": "-s", "description": "Vertical exaggeration scale"},
+        {"name": "algorithm", "type": "ENUM", "cliFlag": "-alg", "choices": ["Horn", "ZevenbergenThorne"], "description": "Slope algorithm"},
+        {"name": "format", "type": "STRING", "cliFlag": "-of", "description": "Output raster format short name"}
+      ],
+      "outputs": [{"name": "OUTPUT", "type": "RASTER_DATASET", "description": "Slope raster"}]
+    },
+    {
+      "id": "raster.dem_hillshade",
+      "group": "raster",
+      "name": "Compute hillshade from DEM",
+      "description": "Generates a shaded relief raster from a digital elevation model.",
+      "tool": "gdaldem",
+      "toolPrefix": ["hillshade"],
+      "parameters": [
+        {"name": "input", "type": "DATASET", "required": true, "description": "Input elevation raster"},
+        {"name": "output", "type": "DATASET", "required": true, "description": "Output hillshade raster"},
+        {"name": "scale", "type": "REAL", "cliFlag": "-s", "description": "Vertical exaggeration scale"},
+        {"name": "zfactor", "type": "REAL", "cliFlag": "-z", "description": "Vertical scaling factor"},
+        {"name": "format", "type": "STRING", "cliFlag": "-of", "description": "Output raster format short name"}
+      ],
+      "outputs": [{"name": "OUTPUT", "type": "RASTER_DATASET", "description": "Hillshade raster"}]
+    },
+    {
+      "id": "raster.fill_nodata",
+      "group": "raster",
+      "name": "Fill NoData regions",
+      "description": "Fills NoData regions of a raster by interpolation from the edges.",
+      "tool": "gdal",
+      "toolPrefix": ["raster", "fill-nodata"],
+      "minGdalVersion": "3.13",
+      "parameters": [
+        {"name": "input", "type": "DATASET", "required": true, "description": "Input raster dataset"},
+        {"name": "output", "type": "DATASET", "required": true, "description": "Output raster dataset"},
+        {"name": "max_distance", "type": "INTEGER", "cliFlag": "-d", "description": "Maximum fill distance in pixels"},
+        {"name": "format", "type": "STRING", "cliFlag": "-of", "description": "Output raster format short name"}
+      ],
+      "outputs": [{"name": "OUTPUT", "type": "RASTER_DATASET", "description": "Filled raster dataset"}]
+    },
+    {
+      "id": "raster.viewshed",
+      "group": "raster",
+      "name": "Compute viewshed",
+      "description": "Computes the visibility from an observer point over a DEM.",
+      "tool": "gdal_viewshed",
+      "parameters": [
+        {"name": "input", "type": "DATASET", "required": true, "description": "Input elevation raster"},
+        {"name": "output", "type": "DATASET", "required": true, "description": "Output viewshed raster"},
+        {"name": "ox", "type": "REAL", "cliFlag": "-ox", "required": true, "description": "Observer X coordinate"},
+        {"name": "oy", "type": "REAL", "cliFlag": "-oy", "required": true, "description": "Observer Y coordinate"},
+        {"name": "oz", "type": "REAL", "cliFlag": "-oz", "description": "Observer height above ground"},
+        {"name": "format", "type": "STRING", "cliFlag": "-of", "description": "Output raster format short name"}
+      ],
+      "outputs": [{"name": "OUTPUT", "type": "RASTER_DATASET", "description": "Viewshed raster"}]
+    },
+    {
+      "id": "vector.convert",
+      "group": "vector",
+      "name": "Convert vector dataset",
+      "description": "Converts, filters, reprojects or edits vector data with full ogr2ogr option access.",
+      "tool": "ogr2ogr",
+      "parameters": [
+        {"name": "target", "type": "DATASET", "required": true, "description": "Output vector dataset (ogr2ogr destination comes first)"},
+        {"name": "source", "type": "DATASET", "required": true, "description": "Input vector dataset"},
+        {"name": "format", "type": "STRING", "cliFlag": "-f", "description": "Output vector format short name"},
+        {"name": "sql", "type": "STRING", "cliFlag": "-sql", "description": "SQL statement to execute"},
+        {"name": "where", "type": "STRING", "cliFlag": "-where", "description": "Attribute filter expression"},
+        {"name": "dialect", "type": "STRING", "cliFlag": "-dialect", "description": "SQL dialect"},
+        {"name": "layer", "type": "STRING", "cliFlag": "-nln", "description": "Output layer name"},
+        {"name": "creation_options", "type": "KEY_VALUE_MAP", "cliFlag": "-lco", "repeated": true, "metavar": "<KEY>=<VALUE>", "description": "Layer creation options"},
+        {"name": "dataset_creation_options", "type": "KEY_VALUE_MAP", "cliFlag": "-dsco", "repeated": true, "metavar": "<KEY>=<VALUE>", "description": "Dataset creation options"},
+        {"name": "open_options", "type": "KEY_VALUE_MAP", "cliFlag": "-oo", "repeated": true, "metavar": "<KEY>=<VALUE>", "description": "Input driver open options"},
+        {"name": "update", "type": "BOOLEAN", "cliFlag": "-update", "description": "Update existing output dataset"},
+        {"name": "append", "type": "BOOLEAN", "cliFlag": "-append", "description": "Append to existing layer"},
+        {"name": "s_srs", "type": "STRING", "cliFlag": "-s_srs", "description": "Source spatial reference system override"},
+        {"name": "t_srs", "type": "STRING", "cliFlag": "-t_srs", "description": "Target spatial reference system"}
+      ],
+      "outputs": [{"name": "OUTPUT", "type": "VECTOR_DATASET", "description": "Converted vector dataset"}]
+    },
+    {
+      "id": "vector.tile_index",
+      "group": "vector",
+      "name": "Build vector tile index",
+      "description": "Creates a polygon tile index of vector datasets with ogrtindex.",
+      "tool": "ogrtindex",
+      "parameters": [
+        {"name": "output", "type": "DATASET", "required": true, "description": "Output tile index dataset"},
+        {"name": "inputs", "type": "DATASET_LIST", "required": true, "description": "Input vector datasets"},
+        {"name": "write_absolute_path", "type": "BOOLEAN", "cliFlag": "-write_absolute_path", "description": "Store absolute paths in the index"},
+        {"name": "skip_different_projection", "type": "BOOLEAN", "cliFlag": "-skip_different_projection", "description": "Skip datasets with different CRS"},
+        {"name": "t_srs", "type": "STRING", "cliFlag": "-t_srs", "description": "Target spatial reference system"}
+      ],
+      "outputs": [{"name": "OUTPUT", "type": "VECTOR_DATASET", "description": "Vector tile index"}]
+    },
+    {
+      "id": "manage.dataset",
+      "group": "management",
+      "name": "Manage dataset files",
+      "description": "Identifies, copies, renames or deletes dataset files with gdalmanage.",
+      "tool": "gdalmanage",
+      "parameters": [
+        {"name": "operation", "type": "ENUM", "required": true, "choices": ["identify", "copy", "rename", "delete"], "description": "Management operation"},
+        {"name": "paths", "type": "STRING_LIST", "required": true, "description": "Source and destination paths for the operation"}
+      ],
+      "outputs": [{"name": "REPORT", "type": "TEXT", "description": "Operation output"}]
+    },
+    {
+      "id": "vsi.list",
+      "group": "management",
+      "name": "List virtual filesystem",
+      "description": "Lists files in a GDAL VSI path such as /vsizip/, /vsicurl/ or /vsis3/.",
+      "tool": "gdal",
+      "toolPrefix": ["vsi", "list"],
+      "minGdalVersion": "3.13",
+      "parameters": [
+        {"name": "path", "type": "STRING", "required": true, "description": "VSI file or directory path"},
+        {"name": "format", "type": "ENUM", "cliFlag": "-f", "defaultValue": "json", "choices": ["json", "text"], "description": "Output format"},
+        {"name": "recursive", "type": "BOOLEAN", "cliFlag": "-R", "description": "Recursive listing"},
+        {"name": "long_listing", "type": "BOOLEAN", "cliFlag": "-l", "description": "Include file sizes"},
+        {"name": "depth", "type": "INTEGER", "cliFlag": "--depth", "description": "Maximum recursion depth"},
+        {"name": "tree", "type": "BOOLEAN", "cliFlag": "--tree", "description": "Hierarchical JSON presentation"}
+      ],
+      "outputs": [{"name": "ENTRIES", "type": "JSON", "description": "VSI directory entries"}]
+    },
+    {
+      "id": "vsi.copy",
+      "group": "management",
+      "name": "Copy virtual filesystem files",
+      "description": "Copies files inside GDAL VSI paths.",
+      "tool": "gdal",
+      "toolPrefix": ["vsi", "copy"],
+      "minGdalVersion": "3.13",
+      "parameters": [
+        {"name": "sources", "type": "STRING_LIST", "required": true, "description": "Source VSI paths"},
+        {"name": "target", "type": "STRING", "required": true, "description": "Target VSI path"}
+      ],
+      "outputs": [{"name": "NONE", "type": "NONE", "description": "Files copied"}]
+    },
+    {
+      "id": "vsi.delete",
+      "group": "management",
+      "name": "Delete virtual filesystem files",
+      "description": "Deletes files inside GDAL VSI paths.",
+      "tool": "gdal",
+      "toolPrefix": ["vsi", "delete"],
+      "minGdalVersion": "3.13",
+      "parameters": [
+        {"name": "paths", "type": "STRING_LIST", "required": true, "description": "VSI paths to delete"}
+      ],
+      "outputs": [{"name": "NONE", "type": "NONE", "description": "Files deleted"}]
+    },
+    {
+      "id": "vsi.move",
+      "group": "management",
+      "name": "Move virtual filesystem files",
+      "description": "Moves or renames files inside GDAL VSI paths.",
+      "tool": "gdal",
+      "toolPrefix": ["vsi", "move"],
+      "minGdalVersion": "3.13",
+      "parameters": [
+        {"name": "sources", "type": "STRING_LIST", "required": true, "description": "Source VSI paths"},
+        {"name": "target", "type": "STRING", "required": true, "description": "Target VSI path"}
+      ],
+      "outputs": [{"name": "NONE", "type": "NONE", "description": "Files moved"}]
+    },
+    {
+      "id": "vsi.sync",
+      "group": "management",
+      "name": "Synchronize virtual filesystem",
+      "description": "Synchronizes a source and target file or directory in GDAL VSI.",
+      "tool": "gdal",
+      "toolPrefix": ["vsi", "sync"],
+      "minGdalVersion": "3.13",
+      "parameters": [
+        {"name": "source", "type": "STRING", "required": true, "description": "Source VSI path"},
+        {"name": "target", "type": "STRING", "required": true, "description": "Target VSI path"}
+      ],
+      "outputs": [{"name": "NONE", "type": "NONE", "description": "Paths synchronized"}]
+    },
+    {
+      "id": "mdim.info",
+      "group": "multidimensional",
+      "name": "Multidimensional dataset information",
+      "description": "Reports groups, arrays, dimensions and attributes of a multidimensional dataset.",
+      "tool": "gdal",
+      "toolPrefix": ["mdim", "info"],
+      "minGdalVersion": "3.13",
+      "parameters": [
+        {"name": "input", "type": "DATASET", "required": true, "description": "Input multidimensional dataset"},
+        {"name": "summary", "type": "BOOLEAN", "cliFlag": "--summary", "description": "Report only group and array hierarchy"},
+        {"name": "detailed", "type": "BOOLEAN", "cliFlag": "--detailed", "description": "Report attribute data types and array values"},
+        {"name": "stats", "type": "BOOLEAN", "cliFlag": "--stats", "description": "Read and display statistics"},
+        {"name": "array", "type": "STRING", "cliFlag": "--array", "description": "Restrict output to one array"},
+        {"name": "limit", "type": "INTEGER", "cliFlag": "--limit", "description": "Limit displayed values per dimension"}
+      ],
+      "outputs": [{"name": "INFO", "type": "TEXT", "description": "Multidimensional metadata"}]
+    },
+    {
+      "id": "pipeline",
+      "group": "pipeline",
+      "name": "GDAL processing pipeline",
+      "description": "Runs a chained GDAL pipeline of read, processing and write steps.",
+      "tool": "gdal",
+      "toolPrefix": ["pipeline"],
+      "minGdalVersion": "3.13",
+      "parameters": [
+        {"name": "steps", "type": "STRING_LIST", "required": true, "description": "Pipeline specification tokens"},
+        {"name": "progress", "type": "BOOLEAN", "cliFlag": "--progress", "description": "Display progress"}
+      ],
+      "outputs": [{"name": "NONE", "type": "NONE", "description": "Pipeline output is defined by its write step"}]
+    }
+  ]
+}
